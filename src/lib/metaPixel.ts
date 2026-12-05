@@ -1,4 +1,5 @@
 const META_PIXEL_ID = "1409835097977352";
+const META_PIXEL_ENABLED = process.env.REACT_APP_META_PIXEL_ENABLED === "true";
 const META_SAFE_QUERY_KEYS = new Set([
   "page", "sort", "category", "min_price", "max_price", "in_stock_only", "on_sale_only", "attr",
 ]);
@@ -88,14 +89,16 @@ function hasSensitiveMetaLocation(pathname: string, search: string, hash: string
 }
 
 export function trackMetaEvent(eventName: string, parameters?: MetaEventParameters, options?: MetaEventOptions) {
-  if (typeof window === "undefined" || hasSensitiveMetaLocation(window.location.pathname, window.location.search, window.location.hash)) return;
+  if (!META_PIXEL_ENABLED || typeof window === "undefined"
+    || hasSensitiveMetaLocation(window.location.pathname, window.location.search, window.location.hash)) return;
   initializeMetaPixel();
   if (parameters || options) window.fbq?.("track", eventName, parameters || {}, ...(options ? [options] : []));
   else window.fbq?.("track", eventName);
 }
 
 export function trackMetaEventOnceForLocation(eventName: string, locationToken: string, parameters: MetaEventParameters) {
-  if (typeof window === "undefined" || hasSensitiveMetaLocation(window.location.pathname, window.location.search, window.location.hash)) return false;
+  if (!META_PIXEL_ENABLED || typeof window === "undefined"
+    || hasSensitiveMetaLocation(window.location.pathname, window.location.search, window.location.hash)) return false;
   const lastTokens = window.__rafMetaPixelLastEventTokens || (window.__rafMetaPixelLastEventTokens = {});
   if (lastTokens[eventName] === locationToken) return false;
 
@@ -105,7 +108,8 @@ export function trackMetaEventOnceForLocation(eventName: string, locationToken: 
 }
 
 export function markMetaPurchasePending(order: MetaPurchaseOrder) {
-  if (typeof window === "undefined" || hasSensitiveMetaLocation(window.location.pathname, window.location.search, window.location.hash)
+  if (!META_PIXEL_ENABLED || typeof window === "undefined"
+    || hasSensitiveMetaLocation(window.location.pathname, window.location.search, window.location.hash)
     || !order?.id || !order.payment?.method || order.payment.method === "cod"
     || order.payment.status === "paid" || ["cancelled", "returned", "refunded"].includes(order.status)) return false;
 
@@ -142,7 +146,8 @@ function claimPurchaseEventId(orderId: string) {
 }
 
 export function trackMetaPurchase(order: MetaPurchaseOrder, source: MetaPurchaseSource) {
-  if (typeof window === "undefined" || hasSensitiveMetaLocation(window.location.pathname, window.location.search, window.location.hash)
+  if (!META_PIXEL_ENABLED || typeof window === "undefined"
+    || hasSensitiveMetaLocation(window.location.pathname, window.location.search, window.location.hash)
     || !order?.id || !Array.isArray(order.items) || !order.items.length) return false;
   const payment = order.payment || {};
   const terminalOrder = ["cancelled", "returned", "refunded"].includes(order.status);
@@ -184,7 +189,7 @@ export function trackMetaPurchase(order: MetaPurchaseOrder, source: MetaPurchase
 }
 
 export function trackMetaPageView(locationToken: string, pathname: string, search: string, hash: string) {
-  if (typeof window === "undefined" || window.__rafMetaPixelLastPageView === locationToken) return;
+  if (!META_PIXEL_ENABLED || typeof window === "undefined" || window.__rafMetaPixelLastPageView === locationToken) return;
 
   window.__rafMetaPixelLastPageView = locationToken;
 
